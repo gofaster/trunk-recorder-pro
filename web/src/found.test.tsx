@@ -131,6 +131,11 @@ test("new, ignored and unidentified signals are apart; one taken out of the conf
   assert.deepEqual(sent.at(-1), { type: "foundIgnore", freqHz: 460_100_000, ignore: true });
 });
 
+test("the list scrolls in a box of its own, however many signals there are", () => {
+  connect(defaultConfig(), [foundSignal({ freqHz: 460_100_000, kind: "dmr" })]);
+  assert.match(renderToString(<FoundPanel c={config()} />), /class="table-wrap tall"><table class="calls">/);
+});
+
 test("a voice channel with a system's code in its band may be one of it", () => {
   const c = defaultConfig();
   c.systems = [normalizeSystem({ shortName: "metro", type: "p25", controlChannelsHz: [857_987_500], sites: [{ controlChannelsHz: [857_987_500], expect: { nac: 0x443 } }] })];

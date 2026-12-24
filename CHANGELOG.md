@@ -20,6 +20,8 @@ under `## [<version>]` when the tag `v<version>` is pushed).
 - **The macOS download shows what to do.** Opening the DMG shows the app, an arrow to Applications and the first steps
   after that, in place of a plain folder. The README, license and third-party notices are now inside the app
   (`Contents/Resources`).
+- **Found on the air scrolls in its own box** (Setup → Systems). A list of hundreds of signals no longer makes the page
+  that long, its headings stay in view, and in a narrow window its sideways scroll bar is in reach.
 
 ## [0.8.2] — 2026-12-24
 

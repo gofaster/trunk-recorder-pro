@@ -283,6 +283,8 @@ The list has up to four parts:
 - **Ignored**: ones you dismissed with **Ignore**. They stay here however often they're heard; **Restore** takes that back.
 - **Not identified**: carriers nothing decoded, and that weren't speech.
 
+A long part scrolls in its own box, under its headings.
+
 What each row offers:
 
 - **Listen** (P25 and SmartNet control channels, while the scan has the radio) switches to listening to that one instead

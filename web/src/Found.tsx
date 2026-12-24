@@ -88,7 +88,7 @@ export function FoundPanel(props: { c: Config }) {
         <p className="set-empty">{c.findSignals ? "Nothing found yet." : "Scan, or find while recording."}</p>
       ) : (
         <div className="stack">
-          <TableWrap>
+          <TableWrap key={shown} className="tall">
             <table className="calls">
               <thead>
                 <tr>
