@@ -5,10 +5,10 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderToString } from "react-dom/server";
 import { defaultConfig, normalizeConventional, normalizeSystem } from "./config.ts";
-import { addFound, foundPlace, ignoreFound, notAdded, snapshot, start, transport } from "./controller.ts";
+import { addFound, foundPlace, ignoreFound, lookFor, notAdded, snapshot, start, transport } from "./controller.ts";
 import { FoundPanel } from "./Found.tsx";
 import { foundSignal } from "./foundTest.ts";
-import { channelHz, ownerOf } from "./rules.ts";
+import { channelHz, fccKey, ownerOf } from "./rules.ts";
 import type { Config, FoundSignal, HeardCode, SurveyKind, ToRecorder } from "./protocol.ts";
 
 const text = (h: string) => h.replace(/<!-- -->/g, "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
@@ -134,6 +134,20 @@ test("new, ignored and unidentified signals are apart; one taken out of the conf
 test("the list scrolls in a box of its own, however many signals there are", () => {
   connect(defaultConfig(), [foundSignal({ freqHz: 460_100_000, kind: "dmr" })]);
   assert.match(renderToString(<FoundPanel c={config()} />), /class="table-wrap tall"><table class="calls">/);
+});
+
+test("the headings sort: by frequency at first, one thing a column, a system looked for on top either way", () => {
+  const [low, high] = [foundSignal({ freqHz: 460_100_000, kind: "dmr", heard: 7 }), foundSignal({ freqHz: 461_100_000, kind: "dmr" })];
+  connect(defaultConfig(), [high, low]);
+  const html = renderToString(<FoundPanel c={config()} />);
+  assert.deepEqual([...html.matchAll(/<th([^>]*)><button[^>]*>([^<]+)/g)].map((m) => [m[2], m[1].trim()]), [
+    ["MHz", 'aria-sort="ascending"'], ["Signal", ""], ["What", ""], ["Says", ""], ["Heard", ""], ["Last heard", ""],
+  ]);
+  assert.match(text(html), /460\.1.*×7.*461\.1/);
+  lookFor({ name: "metro", type: "p25", fcc: { [fccKey(461_100_000)]: { callSign: "WPXT459" } }, sites: [], bundle: null, system: null });
+  const sought = renderToString(<FoundPanel c={config()} />);
+  lookFor(null);
+  assert.match(text(sought), /Last heard Licensed to 461\.1.*WPXT459.*460\.1/);
 });
 
 test("a voice channel with a system's code in its band may be one of it", () => {

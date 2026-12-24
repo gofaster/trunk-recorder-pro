@@ -4,14 +4,15 @@
 import { useState } from "react";
 import { Fig } from "./charts.tsx";
 import { formatMhz, sameSignal } from "./config.ts";
-import { addFound, foundHz, foundPlace, heardHz, ignoreFound, notAdded, setNotice, surveyListen, updateConfig, useApp, type FoundPlace } from "./controller.ts";
+import { addFound, foundHz, foundPlace, heardHz, ignoreFound, licenseeName, notAdded, setNotice, surveyListen, updateConfig, useApp, type FoundPlace } from "./controller.ts";
 import { ago, hex, dateAt } from "./fmt.ts";
 import { IdentifyBar, LicenseCell, licensesOn } from "./Identify.tsx";
 import { canListen, maybeOf, ownerOf } from "./rules.ts";
 import { idText, Sought, soughtOn } from "./Survey.tsx";
-import type { Config, FoundSignal, HeardCode, SignalReading } from "./protocol.ts";
+import type { Config, FccLicense, FoundSignal, HeardCode, LicenseResultRow, SignalReading } from "./protocol.ts";
 import { SubTabs, Switch } from "./SetupLayout.tsx";
 import { TableWrap } from "./scrollRow.tsx";
+import { SortHead, sortRows, useSort, useSteady, type SortColumns } from "./sortTable.tsx";
 
 const PLACES: { v: FoundPlace; label: string }[] = [
   { v: "new", label: "New" },
@@ -35,11 +36,19 @@ function said(f: SignalReading): string {
   return idText(f.identity);
 }
 
+/** Who the "Licensed to" cell names: on the licenses of the system looked for, or the nearest. */
+function licensee(mine: FccLicense | undefined, found: LicenseResultRow | null): string | null | undefined {
+  if (mine) return mine.name ? licenseeName(mine.name) : mine.callSign;
+  return found?.licenses[0]?.licensee ?? found?.licenses[0]?.callSign;
+}
+
 const SHOWN_CODES = 4;
 
 /** The codes a conventional channel carried, most heard first; until any are counted, the one it was found with. */
+const codesOf = (f: FoundSignal, heard: HeardCode[] | undefined) => (heard?.length ? heard.map((h) => ({ code: h.code, n: h.calls + h.skipped })) : [{ code: f.code ?? "", n: 0 }]);
+
 function Codes(props: { f: FoundSignal; heard: HeardCode[] | undefined }) {
-  const codes = props.heard?.length ? props.heard.map((h) => ({ code: h.code, n: h.calls + h.skipped })) : [{ code: props.f.code ?? "", n: 0 }];
+  const codes = codesOf(props.f, props.heard);
   return (
     <>
       {codes.slice(0, SHOWN_CODES).map((x) => (
@@ -62,8 +71,20 @@ export function FoundPanel(props: { c: Config }) {
   const at = s.found.map((f) => ({ f, place: foundPlace(c, f) }));
   const count = (v: FoundPlace) => at.filter((x) => x.place === v).length;
   const shown = count(picked) ? picked : (PLACES.find((x) => count(x.v))?.v ?? "new");
+  const columns: SortColumns<FoundSignal, "mhz" | "signal" | "what" | "says" | "heard" | "last" | "licensed"> = {
+    mhz: { by: (f) => f.freqHz },
+    signal: { by: (f) => f.snrDb, first: "down" },
+    what: { by: (f) => `${f.label} ${f.modulation}`.trim() },
+    says: { by: (f) => (f.code === null ? said(f) : codesOf(f, s.heard[String(f.freqHz)]).map((x) => x.code).filter(Boolean).join(" ")) },
+    heard: { by: (f) => f.heard, first: "down" },
+    last: { by: (f) => f.lastMs, first: "down" },
+    licensed: { by: (f) => licensee(soughtOn(sought, f.freqHz), licensesOn(s.surveyLicenses, f.freqHz)) },
+  };
+  const { sort, onSort } = useSort(columns, { column: "mhz", way: "up" });
   // The system looked for: its signals first, whatever became of them.
-  const rows = [...s.found.filter(isSought), ...at.filter((x) => x.place === shown && !isSought(x.f)).map((x) => x.f)];
+  const listed = [s.found.filter(isSought), at.filter((x) => x.place === shown && !isSought(x.f)).map((x) => x.f)].flatMap((part) => sortRows(part, columns, sort));
+  const { rows, body } = useSteady(listed, (f) => f.freqHz, `${shown} ${sort.column} ${sort.way}`);
+  const heads = { sort, onSort };
   const licensed = s.surveyLicenses?.stage === "done" || !!sought;
   // A control channel can be listened to while the scan has the radio: as the scan heard it.
   const heardAt = (f: FoundSignal) => (sv.stage !== "idle" && canListen(f) ? sv.candidates.find((x) => sameSignal(heardHz(x), f.freqHz))?.freqHz : undefined);
@@ -92,16 +113,17 @@ export function FoundPanel(props: { c: Config }) {
             <table className="calls">
               <thead>
                 <tr>
-                  <th>MHz</th>
-                  <th>Signal</th>
-                  <th>What</th>
-                  <th>Says</th>
-                  <th>Heard</th>
-                  {licensed && <th>Licensed to</th>}
+                  <SortHead column="mhz" {...heads}>MHz</SortHead>
+                  <SortHead column="signal" {...heads}>Signal</SortHead>
+                  <SortHead column="what" {...heads}>What</SortHead>
+                  <SortHead column="says" {...heads}>Says</SortHead>
+                  <SortHead column="heard" {...heads}>Heard</SortHead>
+                  <SortHead column="last" {...heads}>Last heard</SortHead>
+                  {licensed && <SortHead column="licensed" {...heads}>Licensed to</SortHead>}
                   <th />
                 </tr>
               </thead>
-              <tbody>
+              <tbody {...body}>
                 {rows.map((f) => {
                   const own = ownerOf(c, foundHz(f));
                   const why = notAdded(f);
@@ -125,8 +147,11 @@ export function FoundPanel(props: { c: Config }) {
                         )}
                       </td>
                       <td className="mono small">{f.code === null ? said(f) : <Codes f={f} heard={s.heard[String(f.freqHz)]} />}</td>
-                      <td className="small" title={`First ${dateAt(f.firstMs / 1000, true, true)}`}>
-                        <Fig v={`×${f.heard}`} /> <span className="muted">{ago(f.lastMs / 1000)}</span>
+                      <td className="small">
+                        <Fig v={`×${f.heard}`} />
+                      </td>
+                      <td className="small muted" title={`First ${dateAt(f.firstMs / 1000, true, true)}`}>
+                        {ago(f.lastMs / 1000)}
                       </td>
                       {licensed && <td>{mine ? <Sought l={mine} /> : <LicenseCell found={licensesOn(s.surveyLicenses, f.freqHz)} />}</td>}
                       <td className="actions">

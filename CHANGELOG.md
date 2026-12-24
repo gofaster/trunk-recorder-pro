@@ -22,6 +22,8 @@ under `## [<version>]` when the tag `v<version>` is pushed).
   (`Contents/Resources`).
 - **Found on the air scrolls in its own box** (Setup → Systems). A list of hundreds of signals no longer makes the page
   that long, its headings stay in view, and in a narrow window its sideways scroll bar is in reach.
+- **Found on the air sorts by any column**: click a heading, and again to turn the order round. When a signal was last
+  heard has a column of its own, and rows keep their places while the pointer is on them.
 
 ## [0.8.2] — 2026-12-24
 
