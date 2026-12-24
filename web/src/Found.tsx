@@ -4,12 +4,12 @@
 import { useState } from "react";
 import { Fig } from "./charts.tsx";
 import { formatMhz, sameSignal } from "./config.ts";
-import { addFound, foundHz, foundPlace, heardHz, ignoreFound, licenseeName, notAdded, setNotice, surveyListen, updateConfig, useApp, type FoundPlace } from "./controller.ts";
-import { ago, hex, dateAt } from "./fmt.ts";
+import { addFound, downloadText, foundHz, foundPlace, heardHz, ignoreFound, licenseeName, notAdded, setNotice, surveyListen, updateConfig, useApp, type FoundPlace } from "./controller.ts";
+import { ago, csvFile, hex, dateAt, isoAt } from "./fmt.ts";
 import { IdentifyBar, LicenseCell, licensesOn } from "./Identify.tsx";
 import { canListen, maybeOf, ownerOf } from "./rules.ts";
 import { idText, Sought, soughtOn } from "./Survey.tsx";
-import type { Config, FccLicense, FoundSignal, HeardCode, LicenseResultRow, SignalReading } from "./protocol.ts";
+import type { Config, FoundSignal, HeardCode, SignalReading } from "./protocol.ts";
 import { SubTabs, Switch } from "./SetupLayout.tsx";
 import { TableWrap } from "./scrollRow.tsx";
 import { SortHead, sortRows, useSort, useSteady, type SortColumns } from "./sortTable.tsx";
@@ -36,10 +36,26 @@ function said(f: SignalReading): string {
   return idText(f.identity);
 }
 
-/** Who the "Licensed to" cell names: on the licenses of the system looked for, or the nearest. */
-function licensee(mine: FccLicense | undefined, found: LicenseResultRow | null): string | null | undefined {
-  if (mine) return mine.name ? licenseeName(mine.name) : mine.callSign;
-  return found?.licenses[0]?.licensee ?? found?.licenses[0]?.callSign;
+/** The share of its messages decoded, %; none heard: undefined. */
+const decodedPct = (f: FoundSignal) => (f.good + f.bad ? Math.round((100 * f.good) / (f.good + f.bad)) : undefined);
+
+/** Who a signal is licensed to, as far as is known. */
+interface Licensee {
+  name: string | null;
+  callSign: string | null;
+}
+
+/** Signals as CSV, a line each: what the table says of them, with every code. `heard` and `licensee` are what's known of one. */
+export function foundCsv(rows: FoundSignal[], place: FoundPlace, heard: Record<string, HeardCode[]>, licensee: (f: FoundSignal) => Licensee | null): string {
+  const status = PLACES.find((x) => x.v === place)!.label;
+  return csvFile(
+    ["status", "mhz", "snr_db", "decoded_pct", "what", "modulation", "says", "codes", "heard", "first_heard", "last_heard", "licensee", "call_sign"],
+    rows.map((f) => {
+      const l = licensee(f);
+      const codes = f.code === null ? [] : codesOf(f, heard[String(f.freqHz)]).map((x) => x.code || "no code");
+      return [status, formatMhz(f.freqHz), f.snrDb.toFixed(0), decodedPct(f) ?? "", f.label, f.modulation, f.code === null ? said(f) : "", codes.join("; "), f.heard, isoAt(f.firstMs / 1000), isoAt(f.lastMs / 1000), l?.name ?? "", l?.callSign ?? ""];
+    }),
+  );
 }
 
 const SHOWN_CODES = 4;
@@ -71,6 +87,13 @@ export function FoundPanel(props: { c: Config }) {
   const at = s.found.map((f) => ({ f, place: foundPlace(c, f) }));
   const count = (v: FoundPlace) => at.filter((x) => x.place === v).length;
   const shown = count(picked) ? picked : (PLACES.find((x) => count(x.v))?.v ?? "new");
+  // On the licenses of the system looked for, or the nearest: who the "Licensed to" cell names.
+  const licensee = (f: FoundSignal): Licensee | null => {
+    const mine = soughtOn(sought, f.freqHz);
+    if (mine) return { name: mine.name ? licenseeName(mine.name) : null, callSign: mine.callSign };
+    const top = licensesOn(s.surveyLicenses, f.freqHz)?.licenses[0];
+    return top ? { name: top.licensee, callSign: top.callSign } : null;
+  };
   const columns: SortColumns<FoundSignal, "mhz" | "signal" | "what" | "says" | "heard" | "last" | "licensed"> = {
     mhz: { by: (f) => f.freqHz },
     signal: { by: (f) => f.snrDb, first: "down" },
@@ -78,13 +101,17 @@ export function FoundPanel(props: { c: Config }) {
     says: { by: (f) => (f.code === null ? said(f) : codesOf(f, s.heard[String(f.freqHz)]).map((x) => x.code).filter(Boolean).join(" ")) },
     heard: { by: (f) => f.heard, first: "down" },
     last: { by: (f) => f.lastMs, first: "down" },
-    licensed: { by: (f) => licensee(soughtOn(sought, f.freqHz), licensesOn(s.surveyLicenses, f.freqHz)) },
+    licensed: { by: (f) => licensee(f)?.name ?? licensee(f)?.callSign },
   };
   const { sort, onSort } = useSort(columns, { column: "mhz", way: "up" });
   // The system looked for: its signals first, whatever became of them.
   const listed = [s.found.filter(isSought), at.filter((x) => x.place === shown && !isSought(x.f)).map((x) => x.f)].flatMap((part) => sortRows(part, columns, sort));
   const { rows, body } = useSteady(listed, (f) => f.freqHz, `${shown} ${sort.column} ${sort.way}`);
   const heads = { sort, onSort };
+  const save = (place: FoundPlace, name: string) => {
+    const its = at.filter((x) => x.place === place).map((x) => x.f);
+    downloadText(`found-${name}.csv`, foundCsv(sortRows(its, columns, sort), place, s.heard, licensee));
+  };
   const licensed = s.surveyLicenses?.stage === "done" || !!sought;
   // A control channel can be listened to while the scan has the radio: as the scan heard it.
   const heardAt = (f: FoundSignal) => (sv.stage !== "idle" && canListen(f) ? sv.candidates.find((x) => sameSignal(heardHz(x), f.freqHz))?.freqHz : undefined);
@@ -134,7 +161,7 @@ export function FoundPanel(props: { c: Config }) {
                   return (
                     <tr key={f.freqHz} className={mine ? "sought" : undefined}>
                       <td className="mono">{formatMhz(f.freqHz)}</td>
-                      <td className="mono" title={f.good + f.bad ? `${Math.round((100 * f.good) / (f.good + f.bad))} % decoded` : undefined}>
+                      <td className="mono" title={decodedPct(f) !== undefined ? `${decodedPct(f)} % decoded` : undefined}>
                         {f.snrDb.toFixed(0)} dB
                       </td>
                       <td>
@@ -185,7 +212,16 @@ export function FoundPanel(props: { c: Config }) {
               </tbody>
             </table>
           </TableWrap>
-          <IdentifyBar licenses={s.surveyLicenses} canIdentify={s.connected} />
+          <IdentifyBar licenses={s.surveyLicenses} canIdentify={s.connected}>
+            <div className="row">
+              <button className="btn ghost small" disabled={!count("new")} onClick={() => save("new", "new")} title="The new signals, as a CSV file">
+                Export new
+              </button>
+              <button className="btn ghost small" disabled={!count("other")} onClick={() => save("other", "not-identified")} title="The signals not identified, as a CSV file">
+                Export not identified
+              </button>
+            </div>
+          </IdentifyBar>
         </div>
       )}
     </section>

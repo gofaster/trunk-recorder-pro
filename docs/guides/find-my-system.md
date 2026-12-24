@@ -287,6 +287,10 @@ A long part scrolls in its own box, under its headings. Click a heading to sort 
 the arrow shows which way. The signals of a system you're looking for stay on top. While the pointer is on the rows they
 keep their places, and new signals go at the end; they are sorted again when it leaves.
 
+**Export new** and **Export not identified**, under the list, each save that part as a CSV file, in the order the list is
+sorted. A line has what the row says, with every code heard, the times in UTC, and the nearest licensee once you've
+[identified](#identify-surveyed-sites) them. Both files have the same columns, and `status` says which part a line is from.
+
 What each row offers:
 
 - **Listen** (P25 and SmartNet control channels, while the scan has the radio) switches to listening to that one instead
