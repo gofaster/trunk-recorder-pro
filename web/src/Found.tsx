@@ -47,6 +47,7 @@ const SHOWN_CODES = 4;
 /** The codes a conventional channel carried, most heard first; until any are counted, the one it was found with. */
 const codesOf = (f: FoundSignal, heard: HeardCode[] | undefined) => (heard?.length ? heard.map((h) => ({ code: h.code, n: h.calls + h.skipped })) : [{ code: f.code ?? "", n: 0 }]);
 
+/** The first few of them, each with how often it was heard, and how many more there are. */
 function Codes(props: { f: FoundSignal; heard: HeardCode[] | undefined }) {
   const codes = codesOf(props.f, props.heard);
   return (
