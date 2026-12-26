@@ -7,6 +7,8 @@ under `## [<version>]` when the tag `v<version>` is pushed).
 
 ### Fixed
 
+- **Updating from 0.8.1 no longer forgets that a plugin failed on a call still waiting for another** (#497): with
+  **Keep when a plugin fails** on, its files are kept, as they are on 0.8.1.
 - **An edit in Setup lands on what you picked, though another browser changed the list meanwhile** (#498): channels
   ticked in **Move channels** and where they go, the system a scan's result is added to, and what a "Remove?" was asked
   about (a source, a site, all of a system's channels, joining two systems). Before, one added or removed above it
