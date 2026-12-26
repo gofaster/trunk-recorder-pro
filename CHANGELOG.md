@@ -13,6 +13,8 @@ under `## [<version>]` when the tag `v<version>` is pushed).
 - **The voice-frames file given to plugins has each frame as it was received** (P25, DMR, NXDN, ProVoice): its bits before
   error correction, how sure the receiver was of each, and the errors in each codeword.
 - **A call's JSON says which vocoder made its audio** (`vocoder`).
+- **A radio's ID is on hover wherever it's listed by name** (#496), with **Radio IDs** on a Radio system page to
+  show IDs beside the names. Each browser remembers its own choice.
 
 ### Fixed
 
