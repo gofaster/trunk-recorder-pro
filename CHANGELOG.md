@@ -5,6 +5,13 @@ under `## [<version>]` when the tag `v<version>` is pushed).
 
 ## [Unreleased]
 
+## [0.8.6] — 2026-12-26
+
+Radios that share a name can be told apart: hover one for its ID, or turn on **Radio IDs**. Two fixes keep an edit in
+Setup on what you picked while another browser changes the list, and keep a failed call's files after updating from
+0.8.1. There is nothing to change in your settings. **For plugin makers:** voice frames say more about how they were
+received, and a call's frames file is about three times as big.
+
 ### Added
 
 - **P25 voice frames given to plugins say where voice went missing**: `lost`, how many frames sent just before one

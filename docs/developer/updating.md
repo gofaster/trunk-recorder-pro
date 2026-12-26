@@ -8,7 +8,9 @@ for interfaces and apps, [Plugin events](plugins/events.md) and [Plugin protocol
 
 `hello.version` (or `GET /api/version`) says which recorder an interface or app is talking to.
 
-## Unreleased
+## Recorder 0.8.6
+
+The SDK's types for these come with its next version (after 0.26.2).
 
 ### Plugins
 
