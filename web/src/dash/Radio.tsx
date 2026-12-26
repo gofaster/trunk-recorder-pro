@@ -5,7 +5,7 @@
 
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { formatMhz, placeText, siteLabel, systemColor } from "../config.ts";
-import { editTalkgroup, mayEdit, nameUnit, radioQuery, setTalkgroupIgnore, setView, usePolled, useApp, useSelect, type AppState } from "../controller.ts";
+import { editTalkgroup, mayEdit, nameUnit, radioQuery, setTalkgroupIgnore, setUnitIds, setView, usePolled, useApp, useSelect, type AppState } from "../controller.ts";
 import { NameFields, ranked, Suggestions, TALKGROUP_NAME_FIELDS, type NameFieldDef } from "../NameFields.tsx";
 import { originText } from "../origins.ts";
 import { isPattern, ownUnitName, unitIdMatches } from "../units.ts";
@@ -15,7 +15,7 @@ import { callFates, fateLabel } from "../rules.ts";
 import type { CipherSeen, LengthHistogram, Origin, OutOfBandRow, RadioResult, TgRow, TgSiteRow, UnitRow } from "../protocol.ts";
 import { playable, playNow } from "../listen.ts";
 import { hasMore, nextPages, NO_PAGES, withPages, type CallsFilter, type Cursors, type Pages } from "../callPages.ts";
-import { ActiveCalls, aliasOf, Log, unitIdOf } from "./Calls.tsx";
+import { ActiveCalls, aliasOf, Log, Unit, unitIdOf } from "./Calls.tsx";
 import { Tones } from "./Tones.tsx";
 import { CallQuality } from "./CallQuality.tsx";
 import { SystemEvents } from "./Events.tsx";
@@ -381,7 +381,7 @@ const Units = memo(function Units({ system, rows, total: n }: { system: string; 
               return (
                 <tr key={r.unit} onClick={() => setView("radio", sys.name, "unit", r.unit)}>
                   <td>
-                    {alias ? <b>{alias}</b> : null} <span className="mono muted">{unitIdOf(s, sys.name, r.unit)}</span>
+                    <Unit id={unitIdOf(s, sys.name, r.unit)} alias={alias} both />
                     {r.new && <span className="badge new">NEW</span>}
                   </td>
                   <td className="mono">{r.aff ?? "—"}</td>
@@ -400,6 +400,13 @@ const Units = memo(function Units({ system, rows, total: n }: { system: string; 
   );
 });
 
+/** A radio in a chart: by its name when known, its ID then on hover. */
+function unitNode(s: AppState, system: string, u: { unit: number; alias: string }, weight: number): Node {
+  const id = unitIdOf(s, system, u.unit);
+  const name = aliasOf(s, system, u.unit) || u.alias;
+  return { id: `u${u.unit}`, label: name || id, sub: name ? id : undefined, weight };
+}
+
 /** Who talks on what: the busiest talkgroups and the radios on them. */
 function Network({ s, sys, tgs, units }: { s: AppState; sys: DashSystem; tgs: TgRow[]; units: UnitRow[] }) {
   const top = units.filter((u) => u.tgs.length).sort((a, b) => b.tx - a.tx).slice(0, 18);
@@ -408,7 +415,7 @@ function Network({ s, sys, tgs, units }: { s: AppState; sys: DashSystem; tgs: Tg
   const tgTop = [...tgSet].sort((a, b) => b[1] - a[1]).slice(0, 14);
   const name = (tg: number) => tgs.find((r) => r.tg === tg)?.alphaTag || String(tg);
   const left: Node[] = tgTop.map(([tg, n]) => ({ id: `t${tg}`, label: name(tg), weight: n }));
-  const right: Node[] = top.map((u) => ({ id: `u${u.unit}`, label: aliasOf(s, sys.name, u.unit) || u.alias || unitIdOf(s, sys.name, u.unit), weight: u.tx }));
+  const right: Node[] = top.map((u) => unitNode(s, sys.name, u, u.tx));
   const edges = top.flatMap((u) => u.tgs.filter(([tg]) => tgSet.has(tg) && tgTop.some((t) => t[0] === tg)).map(([tg, n]) => ({ a: `t${tg}`, b: `u${u.unit}`, w: n })));
   if (left.length < 2 || right.length < 2) return null;
   return (
@@ -632,7 +639,7 @@ function TgView({ s, sys, tg }: { s: AppState; sys: DashSystem; tg: number }) {
               {talkers.map((t) => (
                 <li key={t.unit} className="opens" onClick={() => setView("radio", sys.name, "unit", t.unit)}>
                   <button className="linkish">
-                    {aliasOf(s, sys.name, t.unit) ?? (t.alias || unitIdOf(s, sys.name, t.unit))}
+                    <Unit id={unitIdOf(s, sys.name, t.unit)} alias={aliasOf(s, sys.name, t.unit) ?? t.alias} />
                   </button>
                   <span className="bar" style={{ width: `${(t.n / maxN) * 100}%` }} />
                   <b className="mono">{t.n}</b>
@@ -653,7 +660,7 @@ function TgView({ s, sys, tg }: { s: AppState; sys: DashSystem; tg: number }) {
               <div className="row">
                 {(r.affiliated ?? []).map((a) => (
                   <button key={a.unit} className="chip" onClick={() => setView("radio", sys.name, "unit", a.unit)}>
-                    {aliasOf(s, sys.name, a.unit) ?? (a.alias || unitIdOf(s, sys.name, a.unit))}
+                    <Unit id={unitIdOf(s, sys.name, a.unit)} alias={aliasOf(s, sys.name, a.unit) ?? a.alias} />
                   </button>
                 ))}
               </div>
@@ -897,7 +904,7 @@ function UnitView({ s, sys, unit }: { s: AppState; sys: DashSystem; unit: number
             <RadialEgo
               center={{ label: alias ? alias.slice(0, 12) : id, sub: alias ? id : undefined }}
               inner={tgs.map((t) => ({ id: `t${t.tg}`, label: t.alphaTag || String(t.tg), weight: t.n }))}
-              outer={partners.map((p) => ({ id: `u${p.unit}`, label: aliasOf(s, sys.name, p.unit) || p.alias || unitIdOf(s, sys.name, p.unit), weight: p.n }))}
+              outer={partners.map((p) => unitNode(s, sys.name, p, p.n))}
               onClick={(n) => (n.id.startsWith("t") ? setView("radio", sys.name, "tg", n.id.slice(1)) : setView("radio", sys.name, "unit", n.id.slice(1)))}
             />
           )}
@@ -957,6 +964,10 @@ function SystemHeader({ s, sys }: { s: AppState; sys: DashSystem }) {
           {site ? ` · ${site}` : ""}
         </p>
       </div>
+      <label className="toggle" title="Radios' IDs beside their names, in this browser (off: on hover)">
+        <input type="checkbox" checked={s.unitIds} onChange={(e) => setUnitIds(e.target.checked)} />
+        <span>Radio IDs</span>
+      </label>
     </div>
   );
 }

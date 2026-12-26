@@ -5,7 +5,7 @@
 // Add makes one a signal of the system (its config's `signals`, set on its
 // card in Setup), by an id the call JSON and plugins use.
 
-import { memo, useMemo, useState } from "react";
+import { Fragment, memo, useMemo, useState } from "react";
 import { callsQuery, mayEdit, radioQuery, systemNamed, usePolled, useSelect, type AppState, type SystemRef } from "../controller.ts";
 import { Card, Choice, Info } from "../charts.tsx";
 import { ago } from "../fmt.ts";
@@ -15,6 +15,7 @@ import { signalId } from "../rules.ts";
 import { showTodo } from "../Setup.tsx";
 import { draftSignal, SignalChips, signalsAnchor } from "../Signals.tsx";
 import { unitIdText } from "../units.ts";
+import { Unit } from "./Calls.tsx";
 import { running, type DashSystem } from "./data.ts";
 import { TableWrap } from "../scrollRow.tsx";
 
@@ -85,7 +86,16 @@ export const ToneTable = memo(function ToneTable({ rows, system, at }: { rows: T
               </td>
               <td className="mono">{x.count}</td>
               <td className="small">{ago(x.last)}</td>
-              <td className="small">{x.radios.map((u) => u.name || unitIdText(mdc, u.unit)).join(", ") || "—"}</td>
+              <td className="small">
+                {x.radios.length
+                  ? x.radios.map((u, i) => (
+                      <Fragment key={u.unit}>
+                        {i > 0 && ", "}
+                        <Unit id={unitIdText(mdc, u.unit)} alias={u.name ?? undefined} />
+                      </Fragment>
+                    ))
+                  : "—"}
+              </td>
               <td className="nowrap">
                 {/* (No call it was heard on was kept: its tones.) */}
                 <PlayButton spec={x} recorded={x.callPath ? () => recordedToneCall(x.callPath!) : undefined} />

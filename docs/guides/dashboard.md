@@ -232,6 +232,10 @@ The system as heard. With several systems it first shows a card each (talkgroups
 24 hours, new talkgroups, talkgroups not in its file, the busiest talkgroups, what's on the air);
 clicking a system's card goes to it. A system's own page has a **Span** of 24 hours or 7 days.
 
+Radios are listed by name when they have one; hover a name for its ID. **Radio IDs**, at the top of a
+system's page, shows IDs beside the names in the dashboard's lists: handy when a range gives many radios the
+same name. Each browser remembers its own choice.
+
 | Number | What it is |
 |---|---|
 | **Calls**, **Airtime** | In the span, with the average call length |
