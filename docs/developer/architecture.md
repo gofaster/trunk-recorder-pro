@@ -1385,7 +1385,8 @@ takers, `archive::plan` writes only what the Keep rules keep, and the call settl
 **Across a restart** a call is what its `Ticket` says: its rules, its files, and whether a plugin has `failed` on it.
 Those a plugin still has are written to `plugin-waiting.json` as recording stops (`Archive::keep_in`); one held back
 by a delay has its ticket in its `plugin-hold/` file from the start, written again when another plugin fails on it
-(`Archive::on_failed`), so a crash doesn't lose the failure either. `take_up` reads both. A held call's file is
+(`Archive::on_failed`), so a crash doesn't lose the failure either. `take_up` reads both. (`SavedWaiting` reads what
+v0.8.1 wrote, `failed` beside the ticket.) A held call's file is
 deleted once it's given; one that can't be is emptied, so the next run doesn't give the call again
 (`Hold::done_with`).
 
@@ -2485,6 +2486,7 @@ greeting. Secrets are 32 random bytes (`trp_` + hex), stored as SHA-256; `create
 | Finding signals while recording | `trunk-core/src/finder.rs` |
 | Signals found on the air: the list, the channel each is on | `trunk-app/src/found.rs`; what's the recorder's own, `trunk-app/src/stats/mod.rs` (`Ours`) |
 | Whose a frequency is | `trunk-app/src/config.rs` (`owner_of`, `maybe_of`, `listed_hz`) |
+| Holding on to a config entry in the page (rows ticked, a destination, over a question) as other browsers edit the lists | by its card key, never its place: `web/src/cards.ts` (`placeOf`, `heldIn`, `takeOut`; `keepCards` carries the keys over) |
 | Which conventional system a channel belongs in (Discovered's Add, Move, Start's message) | `trunk-app/src/homes.rs`; in the page, `putChannels` in `web/src/controller.ts` and `web/src/ChannelsTo.tsx` |
 | Engine, sources, recorder pool | `trunk-core/src/trunk/engine.rs` |
 | Control channels per protocol | `trunk-core/src/trunk/control.rs` |
