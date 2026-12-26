@@ -269,8 +269,10 @@ td.srcs {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A talker alias: long ones are cut short; the unit ID is in its tooltip. */
+/* A radio's name: long ones are cut short; its ID is in its tooltip. */
 .unit { cursor: help; }
+button .unit, .clickable-rows .unit { cursor: inherit; }
+.clickable-rows .unit { font-weight: bold; }
 td.unit-cell .unit, .now-playing .unit {
   display: inline-block;
   max-width: 12em;

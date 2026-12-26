@@ -5,6 +5,11 @@ under `## [<version>]` when the tag `v<version>` is pushed).
 
 ## [Unreleased]
 
+### Added
+
+- **A radio's ID is on hover wherever it's listed by name** (#496), with **Radio IDs** on a Radio system page to
+  show IDs beside the names. Each browser remembers its own choice.
+
 ### Fixed
 
 - **Updating from 0.8.1 no longer forgets that a plugin failed on a call still waiting for another** (#497): with

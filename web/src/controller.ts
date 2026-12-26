@@ -258,6 +258,8 @@ export interface AppState {
   storeTab: Record<"plugins" | "interfaces", StoreTab>;
   /** This browser's Reset counts: the since-start totals as they stood then, counted from (dash/counts.ts); null: since start. */
   countsReset: CountsReset | null;
+  /** Radios' IDs shown beside their names, not only on hover (remembered in this browser). */
+  unitIds: boolean;
 }
 
 /** The since-start totals when Reset counts was pressed, by counts.ts's keys, and when (Unix s). */
@@ -300,6 +302,7 @@ function routeFromHash(): { view: View; path: string[] } {
 const TAB_KEY = "trp.setupTab";
 const TODO_KEY = "trp.importTodo";
 const COUNTS_KEY = "trp.countsReset";
+const UNIT_IDS_KEY = "trp.unitIds";
 
 let state: AppState = {
   connected: false,
@@ -378,6 +381,7 @@ let state: AppState = {
   setupTab: loadSetupTab(),
   storeTab: { plugins: "settings", interfaces: "settings" },
   countsReset: loadCountsReset(),
+  unitIds: loadUnitIds(),
 };
 
 /** Recording, or about to be: calls are coming (Starting or Running; not while Stopping). */
@@ -1903,6 +1907,23 @@ export function setSetupTab(setupTab: SetupTab, half?: StoreTab): void {
   set({ setupTab, storeTab });
   try {
     localStorage.setItem(TAB_KEY, setupTab);
+  } catch {
+    // Not remembered.
+  }
+}
+
+function loadUnitIds(): boolean {
+  try {
+    return localStorage.getItem(UNIT_IDS_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+/** Show radios' IDs beside their names, or only on hover (remembered in this browser). */
+export function setUnitIds(unitIds: boolean): void {
+  set({ unitIds });
+  try {
+    localStorage.setItem(UNIT_IDS_KEY, unitIds ? "1" : "0");
   } catch {
     // Not remembered.
   }

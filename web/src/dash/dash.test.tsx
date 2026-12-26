@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { renderToString } from "react-dom/server";
 import { LivePlayer } from "../../../docs/api/client.js";
 import { defaultConfig, newConventional, newSoapy, newSystem, normalizeSystem } from "../config.ts";
-import { setListen, setSystemEnabled, setView, snapshot, transport, withEvent } from "../controller.ts";
+import { setListen, setSystemEnabled, setUnitIds, setView, snapshot, transport, withEvent } from "../controller.ts";
 import { EVENTS_KEPT, HEARD_KINDS } from "../events.gen.ts";
 import { clearSeries, feedSeries } from "../series.ts";
 import { coverage, dashSystems, highest, pageHealth, problemText, rangesFor, sameProblem, siteHealth, sourceHealth, sourceName, type DetailedSite } from "./data.ts";
@@ -387,6 +387,22 @@ test("Radio: a system's page names why a call on the air isn't recorded, and lis
   assert.doesNotMatch(page, /Silent/, "another system's isn't here");
   setView("radio", "other");
   assert.match(text(renderToString(<RadioPage />)), /Lost calls 1 .* Silent/);
+});
+
+test("Radio: a named radio's ID is on hover, and beside its name with Radio IDs on (#496); an unnamed one's is all there is", (t) => {
+  t.after(() => setUnitIds(false));
+  const on = (id: number, unit: number): Partial<CallView> => ({ id, system: 0, systemName: "dcfd", site: "dcfd", alsoOn: [], talkgroup: 100 + id, alphaTag: `TG${id}`, freqHz: 851_600_000, slot: null, state: "recording", reason: null, sources: [unit], startS: 1 });
+  twoSites([on(1, 4101), on(2, 4999)]);
+  transport.onMessage({ type: "unitAlias", system: "dcfd", unit: 4101, alias: "Engine 1" });
+  setView("radio", "dcfd");
+  const html = renderToString(<RadioPage />);
+  assert.match(html, /title="Unit 4101">Engine 1</);
+  assert.doesNotMatch(text(html), /4101/, "off at first: the name alone");
+  assert.match(text(html), / 4999 /);
+  setUnitIds(true);
+  const page = text(renderToString(<RadioPage />));
+  assert.match(page, /Engine 1 4101 /);
+  assert.equal(page.match(/4999/g)?.length, 1, "not said twice");
 });
 
 test("Radio: an MDC1200 radio's ID is shown in hex, as radios are programmed (#167); the same number elsewhere in decimal", () => {
