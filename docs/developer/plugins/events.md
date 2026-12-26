@@ -144,7 +144,7 @@ It is JSON lines, one frame a line, with no header:
 | `pos_ms` | Where the frame's audio starts in the WAV, ms: 0, 20, 40, … (`acelp`: 0, 30, 60, …). At the WAV's 8 kHz, sample `pos_ms * 8` |
 | `unit` | Who was talking, as the call's `srcList` places its radios in the audio; 0 when not known. A radio named late is placed where it was named, so the first frames of its transmission can carry the talker before it, or 0 |
 | `codec`, `bits`, `errs`, `e0`, `erased`, `kind`, `tone`, `lost` | As in the [`voice`](#voice) topic's frames |
-| `air` | The frame as it was received, below. Left out for `acelp`, and by recorders before this |
+| `air` | The frame as it was received, below. Left out for `acelp`, and by recorders before 0.8.6 (SDK 0.27.0) |
 
 `air` is what error correction was given, for software that wants to do better than hard bits (a speech recognizer
 trained on the vocoder's frames, say):
@@ -338,7 +338,7 @@ Each frame:
 | `erased` | The frame was lost; `errs` then means nothing |
 | `kind` | What the vocoder made of it: `voice`, `repeat`, `muted`, `erasure` or `tone` |
 | `tone` | AMBE+2: the tone it played, `[id, level]`: a tone frame's, or the one a damaged frame repeated. Left out otherwise |
-| `lost` | P25: how many frames sent just before this one never arrived (a fade), so are in neither the audio nor the frames. 0: none are known to be missing. Left out: not known (other kinds of voice, and recorders before this) |
+| `lost` | P25: how many frames sent just before this one never arrived (a fade), so are in neither the audio nor the frames. 0: none are known to be missing. Left out: not known (other kinds of voice, and recorders before 0.8.6; SDK 0.27.0) |
 
 `lost` is worked out from when the voice before and after came: nine frames for each Phase 1 LDU missed; four or
 two for each Phase 2 burst. It is only of gaps inside a transmission: voice missed at its start or its end isn't

@@ -5,6 +5,11 @@ under `## [<version>]` when the tag `v<version>` is pushed).
 
 ## [Unreleased]
 
+### Added
+
+- **Plugin SDK 0.27.0** has what recorder 0.8.6 says of voice frames (`VoiceFrame::lost` and `air`, `FrameErrors::lost`) and
+  `CallRecord::vocoder`. Code that builds a `VoiceFrame` or `FrameErrors` itself needs the new fields.
+
 ## [0.8.6] — 2026-12-26
 
 Radios that share a name can be told apart: hover one for its ID, or turn on **Radio IDs**. Two fixes keep an edit in
