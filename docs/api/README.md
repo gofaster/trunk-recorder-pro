@@ -1320,7 +1320,7 @@ transmission saved, [above](#concepts)), `end_reason` (why it ended: `terminator
 `nextTransmission`, `timeout`, `tooLong`, `reassigned`, `moved`, `released`, `stopped` or `decoderFailed`), `site`, `system_id` and `site_id`
 (its system's and site's ids, the same across renames and runs), `sites` (every
 site it was recorded on, `{ id, name }` each, `site` first), `system_type` and
-`voice_mode`, `clean_voice_pct`, `nac` (hex), `color_code` / `ran`,
+`voice_mode`, `vocoder`, `clean_voice_pct`, `nac` (hex), `color_code` / `ran`,
 `talkgroup_ota` (a conventional call's talkgroup as the air named it),
 `decrypted` with `algid` / `key_id`, `clock_off`, and the call's in-band
 `tones`, the `tone_patterns` they make up (each with `text` in words) and the

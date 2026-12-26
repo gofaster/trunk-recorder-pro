@@ -1065,7 +1065,7 @@ fn a_key_container_is_unlocked_and_locked_from_the_interface() {
 #[test]
 fn live_voice_is_the_plugin_topics_chunk() {
     use trunk_recorder_plugin::{Codec, FrameKind, HostMessage, VoiceFrame};
-    let frame = |codec: Codec, kind| VoiceFrame { codec, bits: (0..codec.bits()).map(|i| (i % 3 == 0) as u8).collect(), e0: 1, errs: 2, erased: false, kind, tone: None };
+    let frame = |codec: Codec, kind| VoiceFrame { codec, bits: (0..codec.bits()).map(|i| (i % 3 == 0) as u8).collect(), e0: 1, errs: 2, erased: false, kind, tone: None, lost: None, air: None };
     let audio = trunk_core::trunk::LiveAudio { call_id: 7, system: 0, talkgroup: 101, unit: 1234, samples: vec![0.0; 160], frames: vec![frame(Codec::Imbe, FrameKind::Voice), frame(Codec::Imbe, FrameKind::Repeat)], decrypted: false };
     let chunk = trunk_app::session::voice_chunk(1, "dcfd", "E1", &audio).unwrap();
     let msg = ToClient::Voice { chunk: chunk.clone() }.to_value();

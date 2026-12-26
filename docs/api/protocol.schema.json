@@ -584,6 +584,15 @@
           "$ref": "#/definitions/VoiceModeName",
           "description": "What its voice was: a conventional row's mode, or a trunked grant's (absent in calls saved before)."
         },
+        "vocoder": {
+          "type": "string",
+          "enum": [
+            "fixed",
+            "enhanced",
+            "mbelib"
+          ],
+          "description": "What made its audio of its voice frames (absent: analog, TETRA, no frames, and calls saved before)."
+        },
         "tone_mode": {
           "type": "string",
           "enum": [

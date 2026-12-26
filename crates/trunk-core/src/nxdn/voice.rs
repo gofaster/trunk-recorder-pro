@@ -10,7 +10,7 @@ use super::channel::{self, SacchAssembler};
 use super::frame::{Body, Frame, Framer, RfChannel};
 use super::layer3::{Context, Message};
 use crate::alias::Alias;
-use crate::ambe::decode_vcw;
+use crate::ambe::{air_bits, decode_vcw};
 use crate::dsp::Symbol;
 use crate::mbe::{self, Kind, FRAME_SAMPLES};
 use crate::trunk::frames::{Codec, VoiceFrame};
@@ -317,7 +317,7 @@ impl NxdnVoice {
             self.bad_vch += 1;
         }
         mbe::to_limited(&mut buf);
-        let vf = VoiceFrame { codec: Codec::Ambe, bits: v.bits.to_vec(), e0: 0, errs: v.errs, erased: false, kind, tone: self.dec.tone_played(kind) };
+        let vf = VoiceFrame { codec: Codec::Ambe, bits: v.bits.to_vec(), e0: 0, errs: v.errs, erased: false, kind, tone: self.dec.tone_played(kind), lost: None, air: Some(air_bits(d, Some(r), &v)) };
         out.push(Out { t, out: TrackerOut::Audio(buf.to_vec(), vf) });
     }
 

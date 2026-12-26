@@ -2770,7 +2770,7 @@ mod audio_tests {
     fn frames_are_written_for_a_plugin_that_takes_them() {
         use std::os::unix::fs::PermissionsExt;
         use trunk_recorder_plugin::{CallFrame, Codec, FrameKind, VoiceFrame};
-        let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![1; 88], e0: 0, errs: 2, erased: false, kind: FrameKind::Voice, tone: None };
+        let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![1; 88], e0: 0, errs: 2, erased: false, kind: FrameKind::Voice, tone: None, lost: None, air: None };
         let frames: Vec<CallFrame> = (0..3).map(|k| CallFrame { pos_ms: k * 20, unit: 7, frame: frame.clone() }).collect();
         for asks in [true, false] {
             let dir = crate::db::TestDir::new(if asks { "finish-frames" } else { "finish-no-frames" });

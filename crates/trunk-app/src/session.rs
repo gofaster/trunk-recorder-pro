@@ -250,7 +250,8 @@ pub fn voice_chunk(system_id: u32, short_name: &str, unit_name: &str, a: &LiveAu
         unit: a.unit,
         unit_name: unit_name.to_string(),
         decrypted: a.decrypted,
-        frames: a.frames.clone(),
+        // (Not as they came off the air: three times the rest, for the call's frames file.)
+        frames: a.frames.iter().map(|f| trunk_recorder_plugin::VoiceFrame { air: None, ..f.clone() }).collect(),
     })
 }
 
@@ -2428,6 +2429,7 @@ impl Session {
             epoch_ms_at_zero: self.engine.wall_epoch_at(c.start_s),
             audio_seconds: 0.0,
             errors: &errors,
+            vocoder: Default::default(),
             tones: &[],
             patterns: &[],
             signals: &[],
@@ -4178,7 +4180,7 @@ mod tone_tests {
         }))
         .unwrap();
         let mut s = Session::new(cfg, &Default::default(), 1.75e12, &|_| None, |_| 0).unwrap();
-        let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: FrameKind::Voice, tone: None };
+        let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: FrameKind::Voice, tone: None, lost: None, air: None };
         let audio = LiveAudio { call_id: 7, system: 0, talkgroup: 1, unit: 0, samples: vec![0.0; 160], frames: vec![frame], decrypted: false };
         let live = |s: &mut Session| {
             let mut out = Vec::new();

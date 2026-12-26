@@ -3237,6 +3237,7 @@ impl Core {
                 units: Some(&sys.aliases),
                 unit_tags: Some(&sys.cfg.unit_tags).filter(|t| !t.is_empty() || t.mode != Default::default()),
                 signals: &sys.cfg.signals,
+                vocoder: self.radio.vocoder,
                 first_s,
                 call_num,
                 first_talker,
@@ -4680,7 +4681,7 @@ mod tests {
             let rec = e.radio.recordings.get_mut(&ids[i]).unwrap();
             for k in 0..100 {
                 let kind = if k < good { mbe::Kind::Voice } else { mbe::Kind::Repeat };
-                rec.rec.frames.push(&VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind, tone: None });
+                rec.rec.frames.push(&VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind, tone: None, lost: None, air: None });
                 if k < audio {
                     rec.rec.audio.extend_from_slice(&[0.1; mbe::FRAME_SAMPLES]);
                 }
@@ -4756,7 +4757,7 @@ mod tests {
         handle(&mut e, 0, &[Message { kind: MessageType::Grant, time_s: 0.0, talkgroup: 101, freq_hz: 851_500_000, ..Default::default() }]);
         let call = e.trunks[0].calls.calls[0].clone();
         let id = call.id;
-        let frame = || VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: crate::mbe::Kind::Voice, tone: None };
+        let frame = || VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: crate::mbe::Kind::Voice, tone: None, lost: None, air: None };
         // The call is removed (by the control-channel tick) before the voice output is applied.
         e.trunks[0].calls.calls.clear();
         e.radio.pending.push((0, id, TrackerOut::Decrypted));
@@ -4778,7 +4779,7 @@ mod tests {
         let mut e = Core::new(one_site("d", |_| ())).unwrap();
         handle(&mut e, 0, &[Message { kind: MessageType::Grant, time_s: 0.0, talkgroup: 101, freq_hz: 851_500_000, ..Default::default() }]);
         let id = e.trunks[0].calls.calls[0].id;
-        let frame = || VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: crate::mbe::Kind::Voice, tone: None };
+        let frame = || VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: crate::mbe::Kind::Voice, tone: None, lost: None, air: None };
         let played = |e: &mut Core| e.drain_events().iter().filter(|x| matches!(x, Event::Audio(_))).count();
         e.radio.pending.push((0, id, TrackerOut::Audio(vec![0.0; 160], frame())));
         e.apply_pending();
@@ -4812,7 +4813,7 @@ mod tests {
         // Voice on site `i`'s call on `f`, at `t`.
         let voice = |e: &mut Core, i: usize, f: u64, t: f64| {
             let id = e.trunks[i].calls.calls.iter().find(|c| c.freq_hz == f).unwrap().id;
-            let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: mbe::Kind::Voice, tone: None };
+            let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: mbe::Kind::Voice, tone: None, lost: None, air: None };
             e.trunks[i].now_s = t;
             e.radio.pending.push((i as u16, id, TrackerOut::Audio(vec![0.1; mbe::FRAME_SAMPLES * 5], frame)));
             e.apply_pending();
@@ -4866,7 +4867,7 @@ mod tests {
         // Voice on site `i`'s call on `f`, at `t`.
         let voice = |e: &mut Core, i: usize, f: u64, t: f64| {
             let id = e.trunks[i].calls.calls.iter().find(|c| c.freq_hz == f).unwrap().id;
-            let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: mbe::Kind::Voice, tone: None };
+            let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: mbe::Kind::Voice, tone: None, lost: None, air: None };
             e.trunks[i].now_s = t;
             e.radio.pending.push((i as u16, id, TrackerOut::Audio(vec![0.1; mbe::FRAME_SAMPLES * 5], frame)));
             e.apply_pending();
@@ -4917,7 +4918,7 @@ mod tests {
         use super::super::frames::{Codec, VoiceFrame};
         let id = e.trunks[i].calls.calls.iter().find(|c| c.freq_hz == f).unwrap().id;
         let out = match o {
-            Some(errs) => TrackerOut::Audio(vec![0.1; mbe::FRAME_SAMPLES * 5], VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs, erased: false, kind: mbe::Kind::Voice, tone: None }),
+            Some(errs) => TrackerOut::Audio(vec![0.1; mbe::FRAME_SAMPLES * 5], VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs, erased: false, kind: mbe::Kind::Voice, tone: None, lost: None, air: None }),
             None => TrackerOut::Ended,
         };
         e.trunks[i].now_s = t;
@@ -5203,7 +5204,7 @@ mod tests {
                     4..=5 => tick(&mut e, i, t),
                     6..=7 => {
                         if let Some(id) = e.trunks[i].calls.calls.first().map(|c| c.id) {
-                            let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: mbe::Kind::Voice, tone: None };
+                            let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: mbe::Kind::Voice, tone: None, lost: None, air: None };
                             e.trunks[i].now_s = t;
                             e.radio.pending.push((i as u16, id, TrackerOut::Audio(vec![0.1; mbe::FRAME_SAMPLES], frame)));
                             e.apply_pending();
@@ -5229,7 +5230,7 @@ mod tests {
     fn voice_at(e: &mut Core, i: usize, f: u64, t: f64) {
         use super::super::frames::{Codec, VoiceFrame};
         let id = e.trunks[i].calls.calls.iter().find(|c| c.freq_hz == f).unwrap().id;
-        let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: mbe::Kind::Voice, tone: None };
+        let frame = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: mbe::Kind::Voice, tone: None, lost: None, air: None };
         e.trunks[i].now_s = t;
         e.radio.pending.push((i as u16, id, TrackerOut::Audio(vec![0.1; mbe::FRAME_SAMPLES * 5], frame)));
         e.apply_pending();
@@ -5451,7 +5452,7 @@ mod tests {
         let copy = |id: CallId, site: u16, start_s: f64, until_s: f64, good: usize| {
             let mut rec = Recorded::new(InBandSpec::default());
             for _ in 0..good {
-                rec.frames.push(&VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: mbe::Kind::Voice, tone: None });
+                rec.frames.push(&VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: mbe::Kind::Voice, tone: None, lost: None, air: None });
                 rec.audio.extend_from_slice(&[0.1; mbe::FRAME_SAMPLES]);
             }
             let call = Call { id, site: Some(site), talkgroup: 61033, start_s, last_audio_s: until_s, last_update_s: until_s, ..Default::default() };

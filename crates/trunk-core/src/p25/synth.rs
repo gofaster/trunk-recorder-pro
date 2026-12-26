@@ -446,6 +446,8 @@ mod tests {
         wrong_key: usize,
         /// The audio frames' bits and erasure flags.
         voice: Vec<([u8; 88], bool)>,
+        /// Each voice frame's [`VoiceFrame::lost`](crate::trunk::frames::VoiceFrame::lost).
+        lost: Vec<Option<u32>>,
         /// The air tap's frames, each with its note.
         air: Vec<(Vec<u8>, AirFrame)>,
         /// How many frames were told to be filler, and how many had come by then.
@@ -479,6 +481,7 @@ mod tests {
         let mut iq = modulate(&d, fs, 120.0, 1.0, &mut ph);
         let mut seed = 42;
         add_noise(&mut iq, sigma, &mut seed);
+        let clear = keys.is_none();
         let mut v = build(&VoiceSpec {
             kind: VoiceKind::Fdma,
             rate: fs,
@@ -501,13 +504,23 @@ mod tests {
             v.push(c, &mut out);
         }
         v.flush(&mut out);
-        let mut h = Heard { cipher: Vec::new(), decrypted: 0, wrong_key: 0, voice: Vec::new(), air: Vec::new(), filler: Vec::new() };
+        let mut h = Heard { cipher: Vec::new(), decrypted: 0, wrong_key: 0, voice: Vec::new(), lost: Vec::new(), air: Vec::new(), filler: Vec::new() };
         for o in out {
             match o.out {
                 TrackerOut::Cipher(c) => h.cipher.push(c),
                 TrackerOut::Decrypted => h.decrypted += 1,
                 TrackerOut::WrongKey(_) => h.wrong_key += 1,
-                TrackerOut::Audio(_, f) => h.voice.push((f.bits.try_into().unwrap(), f.erased)),
+                TrackerOut::Audio(_, f) => {
+                    h.lost.push(f.lost);
+                    // As received, it's the frame it came with: its errors are the frame's, and its bits decode to it.
+                    let air = f.air.as_ref().expect("its bits as they came");
+                    assert_eq!((air.bits.len(), air.conf.len(), air.errs.iter().map(|&e| e as u32).sum::<u32>()), (144, 144, f.errs));
+                    if clear && f.errs == 0 {
+                        let p = crate::p25::voice::imbe_header_decode(&air.bits[..].try_into().unwrap(), None);
+                        assert_eq!((imbe_params_to_bits(&p.u).to_vec(), p.errs), (f.bits.clone(), 0));
+                    }
+                    h.voice.push((f.bits.try_into().unwrap(), f.erased));
+                }
                 TrackerOut::Filler(n) => h.filler.push((n, h.voice.len())),
                 TrackerOut::Tap(p) => {
                     assert_eq!(p.tap, Tap::VoiceAir);
@@ -633,6 +646,15 @@ mod tests {
         assert!(h.voice.iter().zip(&t.voice).all(|((b, e), v)| !e && b == v));
     }
 
+    /// A frame replaced by noise.
+    fn fade(frame: &mut [u8]) {
+        let mut x = 77u32;
+        for d in frame {
+            x = x.wrapping_mul(1664525).wrapping_add(1013904223);
+            *d = (x >> 30) as u8;
+        }
+    }
+
     /// An LDU2 lost to a fade takes its sync with it: the next superframe's
     /// LDU1 is held for the LDU2 after it, whose sync run back is its own.
     /// Only the lost LDU2's voice is missing.
@@ -641,15 +663,37 @@ mod tests {
         let t = tx(Some((es(ALGID_AES_128, 0x4319), vec![3; 16])), 4);
         let mut frames = t.frames();
         // Superframe 1's LDU2 (frame 4) replaced by noise.
-        let mut x = 77u32;
-        for d in frames[4].iter_mut() {
-            x = x.wrapping_mul(1664525).wrapping_add(1013904223);
-            *d = (x >> 30) as u8;
-        }
+        fade(&mut frames[4]);
         let h = hear(&frames, Some(keyring(ALGID_AES_128, 0x4319, &[3; 16])), 0.0);
         let want: Vec<&[u8; 88]> = t.voice.iter().enumerate().filter(|(i, _)| !(27..36).contains(i)).map(|(_, v)| v).collect();
         assert_eq!(h.voice.len(), want.len());
         assert!(h.voice.iter().zip(want).all(|((b, e), v)| !e && b == v));
+    }
+
+    /// The voice that never arrived is told with the first frame after it: nine frames an LDU, with
+    /// the voice before the fade held or not. What's missing at the end, and before the next
+    /// transmission, isn't (nothing says how much there was).
+    #[test]
+    fn frames_lost_to_a_fade_are_counted() {
+        let t = tx(None, 4);
+        let n = t.voice.len();
+        // Frames 1..=8 are the LDUs (0: the HDU): these gone, and how many frames are heard before what's lost.
+        for (gone, at) in [(3..4, 18), (4..5, 27), (4..7, 27)] {
+            for late in [false, true] {
+                let mut frames = t.frames();
+                for f in &mut frames[gone.clone()] {
+                    fade(f);
+                }
+                if late {
+                    frames.remove(0);
+                }
+                frames.extend(t.frames());
+                let lost = hear(&frames, None, 0.0).lost;
+                let missing = 9 * gone.len();
+                assert_eq!(lost.len(), 2 * n - missing, "{gone:?}");
+                assert!(lost.iter().enumerate().all(|(i, l)| *l == Some(if i == at { missing as u32 } else { 0 })), "{gone:?}, late {late}: {lost:?}");
+            }
+        }
     }
 
     /// Joined late (the HDU and its sync missed): the first LDU1 is held

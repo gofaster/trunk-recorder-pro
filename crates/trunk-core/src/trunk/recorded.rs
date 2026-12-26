@@ -157,7 +157,7 @@ mod tests {
     fn say(r: &mut Recorded, frames: usize, filler: usize, at_s: f64) {
         for k in 0..frames {
             let kind = if k + filler >= frames { Kind::Repeat } else { Kind::Voice };
-            let f = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind, tone: None };
+            let f = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind, tone: None, lost: None, air: None };
             r.push(&[0.1; FRAME_SAMPLES], &[f], at_s);
         }
         r.frames.filler(filler, 0);
@@ -183,7 +183,7 @@ mod tests {
         let mut k = 0;
         for (frames, filler, at_s) in [(54, 4, 1.0), (5, 0, 3.0), (27, 5, 5.0)] {
             for _ in 0..frames {
-                let f = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: k, erased: false, kind: Kind::Voice, tone: None };
+                let f = VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: k, erased: false, kind: Kind::Voice, tone: None, lost: None, air: None };
                 r.push(&[k as f32; FRAME_SAMPLES], &[f], at_s);
                 k += 1;
             }

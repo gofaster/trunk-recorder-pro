@@ -5,6 +5,15 @@ under `## [<version>]` when the tag `v<version>` is pushed).
 
 ## [Unreleased]
 
+### Added
+
+- **P25 voice frames given to plugins say where voice went missing**: `lost`, how many frames sent just before one
+  never arrived. Voice lost whole to a fade left no trace before: the frames on either side were simply next to each other.
+  The audio is as it was.
+- **The voice-frames file given to plugins has each frame as it was received** (P25, DMR, NXDN, ProVoice): its bits before
+  error correction, how sure the receiver was of each, and the errors in each codeword.
+- **A call's JSON says which vocoder made its audio** (`vocoder`).
+
 ## [0.8.5] — 2026-12-26
 
 Three things for plugins' settings, which the Radio2Text plugin uses: a code to match is shown large in a box of its

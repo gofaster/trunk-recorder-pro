@@ -125,6 +125,7 @@ It is written on a single line.
 | `audio_type` | `analog`, `digital` or `digital tdma` |
 | `system_type` | The kind of system it came on: `p25`, `smartnet`, `dmr`, `nxdn`, `edacs` or `conventional` (the same words plugins get) |
 | `voice_mode` | What its voice was: `p25`, `p25_phase2`, `dmr`, `nxdn48`, `nxdn96`, `provoice`, `fm` or `am`. With `system_type`, a conventional P25 call is `conventional` / `p25`, a SmartNet analog one `smartnet` / `fm` |
+| `vocoder` | What made its audio of its voice frames: for P25 Phase 1 and ProVoice the [vocoder set](../configuration/recording.md) (`fixed`, `enhanced` or `mbelib`), for P25 Phase 2, DMR and NXDN `enhanced`. Absent for analog and TETRA calls, and those with no voice frames |
 | `short_name` | The system's short name |
 | `site` | The site the kept copy was heard on (a system of one site: its short name). Not on conventional calls. A call heard on several sites is saved once |
 | `site_id` | The `id` of that site in the config: the same across renames. Not on conventional calls |
@@ -141,7 +142,7 @@ It is written on a single line.
 Compared with Trunk Recorder's JSON:
 
 - `transmission_id`, `snr`, `clean_voice_pct`, `nac`, `ran`, `talkgroup_ota`, `system_type`,
-  `voice_mode`, `errorList`, `tones`, `tone_patterns`, `signals` and the three tone fields are
+  `voice_mode`, `vocoder`, `errorList`, `tones`, `tone_patterns`, `signals` and the three tone fields are
   additions.
 - `signal` and `noise` are in dBFS with a decimal, not whole numbers.
 - `freqList` has one entry for the whole call rather than one per transmission.

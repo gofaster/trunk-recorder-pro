@@ -1583,7 +1583,7 @@ mod auto_tests {
         fn push(&mut self, _: &[Complex32], out: &mut Vec<VoiceOut>) {
             self.pushes += 1;
             if self.pushes == 1 {
-                let frame = VoiceFrame { codec: Codec::Imbe, bits: Vec::new(), e0: 0, errs: 0, erased: false, kind: FrameKind::Voice, tone: None };
+                let frame = VoiceFrame { codec: Codec::Imbe, bits: Vec::new(), e0: 0, errs: 0, erased: false, kind: FrameKind::Voice, tone: None, lost: None, air: None };
                 out.extend((0..self.frames).map(|_| VoiceOut { slot: 0, out: TrackerOut::Audio(Vec::new(), frame.clone()) }));
                 out.extend((0..self.checked).map(|_| VoiceOut { slot: 0, out: TrackerOut::Cipher(CipherId { algid: 0x80, keyid: 1 }) }));
                 self.air = Some((10.0, 10.18));

@@ -1580,6 +1580,8 @@ export interface CallRecord {
   system_type?: SystemKindName;
   /** What its voice was: a conventional row's mode, or a trunked grant's (absent in calls saved before). */
   voice_mode?: VoiceModeName;
+  /** What made its audio of its voice frames (absent: analog, TETRA, no frames, and calls saved before). */
+  vocoder?: "fixed" | "enhanced" | "mbelib";
   /** Conventional analog: the tone it was matched on ("ctcss" / "dcs"), "search" (identified, not required), else "off". */
   tone_mode: "ctcss" | "dcs" | "search" | "off";
   /** The tone heard ("151.4 Hz", "D023N"), or "". */

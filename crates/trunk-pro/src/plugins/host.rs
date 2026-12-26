@@ -1689,7 +1689,7 @@ mod tests {
         };
         call("dcfd/held", 5);
         call("dcfd/now", 6);
-        let frame = trunk_core::trunk::frames::VoiceFrame { codec: trunk_recorder_plugin::Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: trunk_recorder_plugin::FrameKind::Voice, tone: None };
+        let frame = trunk_core::trunk::frames::VoiceFrame { codec: trunk_recorder_plugin::Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 0, erased: false, kind: trunk_recorder_plugin::FrameKind::Voice, tone: None, lost: None, air: None };
         let audio = LiveAudio { call_id: 1, system: 0, talkgroup: 5, unit: 0, samples: vec![0.0; 160], frames: vec![frame], decrypted: false };
         host.live(SystemId(1), "dcfd", &audio, trunk_app::session::voice_chunk(1, "dcfd", "", &audio).as_ref());
         let got = dir.join("data/got.jsonl");

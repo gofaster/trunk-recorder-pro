@@ -198,6 +198,7 @@ mod tests {
             let mut r = crate::db::row::tests::record(9179, 1_700_000_000_123);
             r.call_num = 42;
             r.transmission_id = "t-1".into();
+            r.vocoder = "fixed".into();
             r.freq_error = -12;
             (r.signal, r.noise, r.snr, r.clean_voice_pct) = (Some(-60.25), Some(-110.5), None, Some(97.5));
             (r.tdma_slot, r.phase2_tdma, r.emergency, r.priority, r.encrypted, r.algid, r.key_id, r.decrypted) = (1, true, true, 3, true, 0x84, 7, true);

@@ -5,7 +5,7 @@
 
 use crate::mbe::{FRAME_SAMPLES, SAMPLE_RATE};
 // (The plugin SDK's, which plugins get on the `voice` topic.)
-pub use trunk_recorder_plugin::{CallFrame, Codec, VoiceFrame};
+pub use trunk_recorder_plugin::{AirBits, CallFrame, Codec, VoiceFrame};
 
 /// Seconds of audio per [`ErrorInterval`].
 pub const ERROR_INTERVAL_S: f64 = 10.0;
@@ -31,6 +31,11 @@ pub struct FrameErrors {
 }
 
 impl FrameErrors {
+    /// The codec its frames are in (none: no frames yet).
+    pub fn codec(&self) -> Option<Codec> {
+        self.codec
+    }
+
     /// Samples of audio each of its frames is ([`Codec::samples`]; with none yet, [`FRAME_SAMPLES`]).
     pub fn frame_samples(&self) -> usize {
         self.codec.map_or(FRAME_SAMPLES, Codec::samples)
@@ -231,7 +236,7 @@ mod tests {
         let mut f = CallFrames::default();
         for k in 0..20 {
             let kind = if k % 10 >= 7 { Kind::Repeat } else { Kind::Voice };
-            f.push(&VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 1, erased: false, kind, tone: None });
+            f.push(&VoiceFrame { codec: Codec::Imbe, bits: vec![0; 88], e0: 0, errs: 1, erased: false, kind, tone: None, lost: None, air: None });
         }
         let len = 20 * FRAME_SAMPLES;
         assert_eq!(f.without_filler(&[0..len], len), None);
@@ -249,7 +254,7 @@ mod tests {
     }
 
     fn frame(errs: u32, kind: Kind) -> VoiceFrame {
-        VoiceFrame { codec: Codec::Imbe, bits: vec![1; 88], e0: 0, errs, erased: false, kind, tone: None }
+        VoiceFrame { codec: Codec::Imbe, bits: vec![1; 88], e0: 0, errs, erased: false, kind, tone: None, lost: None, air: None }
     }
 
     #[test]

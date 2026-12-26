@@ -114,7 +114,8 @@ impl ProVoice {
         for f in 0..4 {
             let at = &self.layout[f];
             let words = provoice::deinterleave(|i| (self.sync.body[at[i]] > 0.0) as u8);
-            let (d, e0, et) = provoice::decode(&words);
+            let (d, errs) = provoice::decode(&words);
+            let (e0, et) = (errs[0] as u32, errs.iter().map(|&e| e as u32).sum());
             let t = self.sync.t + header_s + f as f64 * 0.02;
             if self.taps.has(Tap::VoiceAir) {
                 let note = AirFrame { n: Some(f as u8), errs: et, e0, ..Default::default() };
@@ -126,7 +127,7 @@ impl ProVoice {
                 self.bad_vc += 1;
             }
             mbe::to_limited(&mut buf);
-            let vf = VoiceFrame { codec: Codec::Imbe, bits: d.to_vec(), e0, errs: et, erased: false, kind, tone: None };
+            let vf = VoiceFrame { codec: Codec::Imbe, bits: d.to_vec(), e0, errs: et, erased: false, kind, tone: None, lost: None, air: Some(provoice::air_bits(|i| self.sync.body[at[i]], errs)) };
             out.push(PvOut { t, out: TrackerOut::Audio(buf.to_vec(), vf) });
         }
     }

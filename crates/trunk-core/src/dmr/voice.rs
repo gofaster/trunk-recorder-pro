@@ -176,7 +176,7 @@ impl DmrVoice {
                     push(TrackerOut::Info { source: None, flags: Flags { emergency: s.emergency, encrypted: true, ..Default::default() } });
                 }
             }
-            SlotEvent::Voice { frame, pos, k } => {
+            SlotEvent::Voice { frame, air, pos, k } => {
                 self.frames += 1;
                 s.voiced = true;
                 if pos == Some(0) && s.source.is_none() {
@@ -205,7 +205,7 @@ impl DmrVoice {
                     self.bad_frames += 1;
                 }
                 mbe::to_limited(&mut buf);
-                let vf = VoiceFrame { codec: Codec::Ambe, bits: frame.bits.to_vec(), e0: 0, errs: frame.errs, erased: false, kind, tone: s.dec.tone_played(kind) };
+                let vf = VoiceFrame { codec: Codec::Ambe, bits: frame.bits.to_vec(), e0: 0, errs: frame.errs, erased: false, kind, tone: s.dec.tone_played(kind), lost: None, air: Some(air) };
                 push(TrackerOut::Audio(buf.to_vec(), vf));
             }
             _ => {}
@@ -296,7 +296,7 @@ mod tests {
         v.event(0, term.clone(), 0.0, &mut out);
         assert_eq!(ended(&out), 0, "no voice yet");
         v.event(0, SlotEvent::Lc { lc: lc(0, 0, false), from: LcFrom::Header }, 0.1, &mut out);
-        v.event(0, SlotEvent::Voice { frame: crate::ambe::AmbeFrame { bits: [0; 49], errs: 0 }, pos: Some(0), k: 0 }, 0.2, &mut out);
+        v.event(0, SlotEvent::Voice { frame: crate::ambe::AmbeFrame { bits: [0; 49], errs: 0, word_errs: [0, 0] }, air: Default::default(), pos: Some(0), k: 0 }, 0.2, &mut out);
         for t in [0.5, 0.86, 1.22] {
             v.event(0, term.clone(), t, &mut out);
         }
@@ -390,7 +390,7 @@ mod tests {
         let mut v = DmrVoice { taps: TapSet::of([Tap::VoiceAir]), ..DmrVoice::new(1) };
         let mut out = Vec::new();
         let bits: [u8; 49] = std::array::from_fn(|i| (i % 3 == 0) as u8);
-        let voice = |pos, k| SlotEvent::Voice { frame: crate::ambe::AmbeFrame { bits, errs: 1 }, pos, k };
+        let voice = |pos, k| SlotEvent::Voice { frame: crate::ambe::AmbeFrame { bits, errs: 1, word_errs: [1, 0] }, air: Default::default(), pos, k };
         let air = |out: &[Out]| -> Vec<(Vec<u8>, AirFrame)> {
             out.iter()
                 .filter_map(|o| match &o.out {
@@ -441,7 +441,7 @@ mod tests {
         assert_eq!(v.talkgroup(0), Some(25));
         assert_eq!(v.slots[0].source, Some(0x1234));
         assert!(v.private(0) && v.slots[0].encrypted);
-        v.event(0, SlotEvent::Voice { frame: crate::ambe::AmbeFrame { bits: [0; 49], errs: 0 }, pos: Some(0), k: 0 }, 0.1, &mut out);
+        v.event(0, SlotEvent::Voice { frame: crate::ambe::AmbeFrame { bits: [0; 49], errs: 0, word_errs: [0, 0] }, air: Default::default(), pos: Some(0), k: 0 }, 0.1, &mut out);
         assert!(out.iter().all(|v| !matches!(v.out, TrackerOut::Audio(..))), "encrypted frames are never vocoded");
     }
 

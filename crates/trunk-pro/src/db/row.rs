@@ -72,6 +72,8 @@ struct Detail {
     site_id: u32,
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "trunk_recorder_plugin::known")]
     end_reason: Option<trunk_recorder_plugin::CallEnd>,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    vocoder: String,
     /// Fields of the record this version doesn't know.
     #[serde(skip_serializing_if = "Map::is_empty")]
     extra: Map<String, Value>,
@@ -98,6 +100,7 @@ pub fn call_values(row: &CallRow) -> Vec<V> {
         copies: r.copies.clone(),
         site_id: r.site_id,
         end_reason: r.end_reason,
+        vocoder: r.vocoder.clone(),
         extra: r.extra.clone(),
     };
     vec![
@@ -255,6 +258,7 @@ pub fn stored_call(r: &Row, at: usize, short_name: String, src_list: Vec<SrcEntr
         audio_type: r.text(i(40)),
         system_type: r.text(i(41)),
         voice_mode: r.text(i(42)),
+        vocoder: detail.vocoder,
         short_name,
         system_id: r.int(i(1)) as u32,
         site: r.text(i(2)),

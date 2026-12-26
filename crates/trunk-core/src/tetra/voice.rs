@@ -108,8 +108,8 @@ impl Voice {
                     _ => continue,
                 };
                 let frame = match f {
-                    Some((bits, errs)) => VoiceFrame { codec: Codec::Acelp, bits: bits.to_vec(), e0: 0, errs, erased: false, kind: FrameKind::Voice, tone: None },
-                    None => VoiceFrame { codec: Codec::Acelp, bits: vec![0; FRAME_BITS], e0: 0, errs: 0, erased: true, kind: FrameKind::Repeat, tone: None },
+                    Some((bits, errs)) => VoiceFrame { codec: Codec::Acelp, bits: bits.to_vec(), e0: 0, errs, erased: false, kind: FrameKind::Voice, tone: None, lost: None, air: None },
+                    None => VoiceFrame { codec: Codec::Acelp, bits: vec![0; FRAME_BITS], e0: 0, errs: 0, erased: true, kind: FrameKind::Repeat, tone: None, lost: None, air: None },
                 };
                 let audio = d.voice(&frame).iter().map(|&v| v as f32 / 32768.0).collect();
                 out.push(Heard::Audio(k, audio, frame));

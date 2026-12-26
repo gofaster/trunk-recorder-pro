@@ -8,6 +8,20 @@ for interfaces and apps, [Plugin events](plugins/events.md) and [Plugin protocol
 
 `hello.version` (or `GET /api/version`) says which recorder an interface or app is talking to.
 
+## Unreleased
+
+### Plugins
+
+**A P25 voice frame says how many before it never arrived**: `lost`, in the `voice` topic's frames, a call's frames
+file and the `voice.frames` and `voice.errors` taps' notes ([`voice`](plugins/events.md#voice)). Nothing to change. Absent isn't 0: it
+means the recorder doesn't know. Code that builds a `VoiceFrame` or a tap's `FrameErrors` itself, in a test say, needs `lost: None`.
+
+**A call's frames file has each frame as it was received**: `air`, its bits before error correction, how sure the receiver
+was of each, and the errors in each codeword ([the frames file](plugins/events.md#a-calls-vocoder-frames)). Nothing to change, but the file is about
+three times as big. The `voice` topic doesn't have it. Code that builds a `VoiceFrame` itself needs `air: None`.
+
+**A call's record says what made its audio**: `vocoder` ([call JSON](../guides/recordings.md)). In the SDK it's `CallRecord::vocoder`.
+
 ## Recorder 0.8.5 (SDK 0.26.2)
 
 ### Plugins

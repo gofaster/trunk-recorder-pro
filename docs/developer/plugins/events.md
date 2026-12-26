@@ -143,7 +143,27 @@ It is JSON lines, one frame a line, with no header:
 |---|---|
 | `pos_ms` | Where the frame's audio starts in the WAV, ms: 0, 20, 40, … (`acelp`: 0, 30, 60, …). At the WAV's 8 kHz, sample `pos_ms * 8` |
 | `unit` | Who was talking, as the call's `srcList` places its radios in the audio; 0 when not known. A radio named late is placed where it was named, so the first frames of its transmission can carry the talker before it, or 0 |
-| `codec`, `bits`, `errs`, `e0`, `erased`, `kind`, `tone` | As in the [`voice`](#voice) topic's frames |
+| `codec`, `bits`, `errs`, `e0`, `erased`, `kind`, `tone`, `lost` | As in the [`voice`](#voice) topic's frames |
+| `air` | The frame as it was received, below. Left out for `acelp`, and by recorders before this |
+
+`air` is what error correction was given, for software that wants to do better than hard bits (a speech recognizer
+trained on the vocoder's frames, say):
+
+| Field | |
+|---|---|
+| `bits` | The bits as received, as hex, the last byte padded: the codewords one after another, deinterleaved, each its highest bit first. The vocoder's whitening is still on, and encryption if it was sent encrypted |
+| `conf` | How sure the receiver was of each bit, a hex digit a bit: `8` is the frame's mean, `0` nothing heard, `f` nearly twice the mean or more |
+| `level` | That mean, in the receiver's own units: it compares frames of one call, not of two receivers |
+| `errs` | The bit errors corrected in each coded word, in order (4: more than its code corrects). They add up to the frame's `errs` |
+
+| Voice | Bits | Codewords |
+|---|---|---|
+| P25 Phase 1 | 144 | Four of 23 (Golay), three of 15 (Hamming), 7 uncoded |
+| P25 Phase 2, DMR, NXDN | 72 | 24 and 23 (Golay), 11 and 14 uncoded |
+| ProVoice | 142 | 19, 24, 23 and 23 (Golay), 15 and 15 (Hamming), 23 uncoded |
+
+With several receivers on a channel it is of the one whose copy of the frame was used. It makes the frames file about
+three times as big.
 
 - **It matches the WAV frame for frame.** Every frame of the saved audio has a line, in order and with
   no gaps, bad ones too. What the recorder left out of the audio (short transmissions, encrypted ones
@@ -318,6 +338,14 @@ Each frame:
 | `erased` | The frame was lost; `errs` then means nothing |
 | `kind` | What the vocoder made of it: `voice`, `repeat`, `muted`, `erasure` or `tone` |
 | `tone` | AMBE+2: the tone it played, `[id, level]`: a tone frame's, or the one a damaged frame repeated. Left out otherwise |
+| `lost` | P25: how many frames sent just before this one never arrived (a fade), so are in neither the audio nor the frames. 0: none are known to be missing. Left out: not known (other kinds of voice, and recorders before this) |
+
+`lost` is worked out from when the voice before and after came: nine frames for each Phase 1 LDU missed; four or
+two for each Phase 2 burst. It is only of gaps inside a transmission: voice missed at its start or its end isn't
+counted, nor is a gap over a second. It isn't in the call's `errorList` or `clean_voice_pct`, which are of the
+frames that came.
+
+What was received of each frame (`air`) is only in a call's [frames file](#a-calls-vocoder-frames).
 
 Voice goes where live audio goes: not to a plugin delayed for the call, decrypted only to plugins
 allowed decrypted calls, and encrypted voice the recorder can't decrypt not at all. This topic is as
@@ -401,8 +429,8 @@ place in the stream.
 
 NXDN full-rate voice (EFR) is another codeword and isn't tapped.
 
-`FrameErrors` (`voice.frames`, `voice.errors`): `codec`, `errs`, `e0`, `erased`, `kind` and
-`tone`, as a `voice` frame's. With its frame's bits it is that frame: `chunk.voice_frames()` gives
+`FrameErrors` (`voice.frames`, `voice.errors`): `codec`, `errs`, `e0`, `erased`, `kind`, `tone`
+and `lost`, as a `voice` frame's. With its frame's bits it is that frame: `chunk.voice_frames()` gives
 a `voice.frames` chunk's as `VoiceFrame`s, each with its place in the stream.
 
 `voice.frames` carries what the [`voice`](#voice) topic does, from the channel instead of the
